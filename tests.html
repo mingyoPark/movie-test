@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>영화 키오스크 · 자동화 테스트</title>
+<style>
+  *{ box-sizing:border-box; font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+  body{ background:#f4f6f9; margin:0; padding:30px 16px; }
+  .wrap{ max-width:720px; margin:0 auto; background:#fff; border-radius:14px; padding:26px 30px; box-shadow:0 8px 30px rgba(0,0,0,.08); }
+  h1{ font-size:20px; color:#173a5e; margin:0 0 4px; }
+  .sub{ color:#888; font-size:13px; margin-bottom:16px; }
+  .bar{ display:flex; gap:10px; margin-bottom:18px; }
+  .pill{ padding:8px 16px; border-radius:20px; font-weight:800; font-size:14px; }
+  .pill.pass{ background:#e9f7ee; color:#1f8a4c; } .pill.fail{ background:#fdecea; color:#c0392b; }
+  .grp{ margin:16px 0 6px; font-weight:800; color:#173a5e; font-size:14px; border-bottom:1px solid #eef; padding-bottom:4px; }
+  .t{ display:flex; align-items:flex-start; gap:9px; padding:6px 2px; font-size:13.5px; border-bottom:1px solid #f4f4f4; }
+  .t .ic{ font-size:14px; } .t.ok .ic{ color:#1f8a4c; } .t.no .ic{ color:#c0392b; }
+  .t .desc{ flex:1; color:#333; } .t .exp{ color:#999; font-size:12px; }
+  .t.no .exp{ color:#c0392b; }
+  code{ background:#eef1f5; padding:1px 5px; border-radius:4px; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎬 영화 키오스크 · 자동화 테스트</h1>
+  <div class="sub">원본 Java 로직(가격·쿠폰·좌석)을 이식한 <code>logic.js</code>를 검증합니다.</div>
+  <div class="bar" id="bar"></div>
+  <div id="results"></div>
+</div>
+
+<script src="logic.js"></script>
+<script>
+const T = [];
+function group(g){ T.push({group:g}); }
+function eq(desc, actual, expected){
+  const ok = JSON.stringify(actual)===JSON.stringify(expected);
+  T.push({ desc, ok, exp: ok? "" : `기대 ${JSON.stringify(expected)} · 실제 ${JSON.stringify(actual)}` });
+}
+function truthy(desc, val){ T.push({ desc, ok: !!val, exp: !!val?"":"참이어야 함" }); }
+
+/* ===== 티켓 금액 (BuyingTicket: 어른 10000 / 청소년 6000) ===== */
+group("티켓 금액 계산");
+eq("어른 2명 = 20,000원", MK.ticketTotal(2,0), 20000);
+eq("청소년 3명 = 18,000원", MK.ticketTotal(0,3), 18000);
+eq("어른 2 + 청소년 2 = 32,000원", MK.ticketTotal(2,2), 32000);
+eq("0명 = 0원", MK.ticketTotal(0,0), 0);
+
+/* ===== 매점 단가 (Popcorn/Drink: 사이즈업 +1000) ===== */
+group("매점 단가 · 장바구니");
+eq("팝콘 4,000 사이즈업 ×2 = 10,000원", MK.itemPrice({price:4000,sizeUp:true,qty:2}), 10000);
+eq("음료 2,500 기본 ×3 = 7,500원", MK.itemPrice({price:2500,sizeUp:false,qty:3}), 7500);
+eq("장바구니 합계", MK.cartTotal([
+  {price:10000,sizeUp:false,qty:1},   // 밍구리콤보
+  {price:4000,sizeUp:true,qty:2},     // 팝콘 L ×2 = 10000
+]), 20000);
+
+/* ===== 쿠폰 (Coupon/Pay: 티켓 5678 -4000 / 매점 1234 -3000) ===== */
+group("쿠폰 적용");
+eq("티켓쿠폰 5678 적용 시 20,000 → 16,000", MK.applyCoupon("ticket","5678",20000).amount, 16000);
+truthy("티켓쿠폰 5678 은 유효(ok=true)", MK.applyCoupon("ticket","5678",20000).ok);
+eq("매점쿠폰 1234 적용 시 10,000 → 7,000", MK.applyCoupon("store","1234",10000).amount, 7000);
+truthy("잘못된 쿠폰 0000 은 거부(ok=false)", MK.applyCoupon("ticket","0000",20000).ok===false);
+eq("틀린 쿠폰은 금액 그대로", MK.applyCoupon("store","9999",10000).amount, 10000);
+eq("할인이 금액보다 커도 최저 0원", MK.applyCoupon("ticket","5678",2000).amount, 0);
+
+/* ===== 좌석 라벨 (Screen: A~J 행 x 1~10 열) ===== */
+group("좌석 라벨");
+eq("(1,1) = A1", MK.seatLabel(1,1), "A1");
+eq("(10,10) = J10", MK.seatLabel(10,10), "J10");
+eq("(3,7) = C7", MK.seatLabel(3,7), "C7");
+
+/* ===== 데이터 정합성 ===== */
+group("데이터 정합성");
+eq("상영 영화 11편", MK.MOVIES.length, 11);
+eq("콤보 메뉴 4종", MK.STORE["콤보"].length, 4);
+eq("상영 시간 5회", MK.SHOWTIMES.length, 5);
+truthy("예매번호는 4자리 숫자", /^\d{4}$/.test(MK.makeBookingNo(42)));
+eq("예매번호 seed 결정적(재현 가능)", MK.makeBookingNo(42), MK.makeBookingNo(42));
+
+/* ===== 렌더링 ===== */
+let pass=0, fail=0, html="";
+for(const item of T){
+  if(item.group){ html += `<div class="grp">${item.group}</div>`; continue; }
+  if(item.ok) pass++; else fail++;
+  html += `<div class="t ${item.ok?'ok':'no'}"><span class="ic">${item.ok?'✔':'✘'}</span>
+    <span class="desc">${item.desc}</span><span class="exp">${item.exp}</span></div>`;
+}
+document.getElementById("results").innerHTML = html;
+document.getElementById("bar").innerHTML =
+  `<span class="pill pass">✔ 통과 ${pass}</span>` + (fail? `<span class="pill fail">✘ 실패 ${fail}</span>` : `<span class="pill pass">전체 통과 🎉</span>`);
+document.title = `${fail?('❌ '+fail+' 실패'):'✅ 전체통과'} · 키오스크 테스트`;
+</script>
+</body>
+</html>

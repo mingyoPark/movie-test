@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>영화 키오스크 · 프로젝트 문서</title>
+<style>
+  *{ margin:0; padding:0; box-sizing:border-box; font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+  :root{ --red:#8b1a2b; --red2:#b5273c; --gold:#c8973f; --ink:#232323; --sub:#6b7078; --line:#e7e7ea;
+         --green:#1f8a4c; --green-bg:#e9f7ee; --dark:#241418; }
+  body{ background:#f3f2f4; color:var(--ink); line-height:1.7; }
+  .wrap{ max-width:1180px; margin:0 auto; padding:22px 20px 60px; }
+
+  /* 헤더 */
+  .hero{ background:linear-gradient(135deg,var(--dark),var(--red)); color:#fff; border-radius:18px; padding:30px 34px; margin-bottom:20px; }
+  .hero .k{ font-size:12px; letter-spacing:3px; color:var(--gold); font-weight:700; }
+  .hero h1{ font-size:28px; font-weight:900; margin:6px 0; }
+  .hero h1 span{ color:var(--gold); }
+  .hero p{ font-size:14px; opacity:.9; max-width:640px; }
+  .hero .actions{ margin-top:16px; display:flex; gap:10px; flex-wrap:wrap; }
+  .hero a{ text-decoration:none; }
+  .btn{ display:inline-flex; align-items:center; gap:7px; border-radius:10px; padding:11px 18px; font-weight:700; font-size:14px; cursor:pointer; border:none; }
+  .btn-gold{ background:var(--gold); color:#241418; }
+  .btn-line{ background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.4); }
+
+  /* 2단 레이아웃 */
+  .cols{ display:grid; grid-template-columns:1fr 400px; gap:20px; align-items:start; }
+  @media(max-width:960px){ .cols{ grid-template-columns:1fr; } }
+
+  .card{ background:#fff; border-radius:14px; padding:22px 24px; margin-bottom:18px; box-shadow:0 3px 14px rgba(0,0,0,.05); }
+  .card h2{ font-size:17px; font-weight:900; color:var(--red); display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+  .card .cap{ font-size:12.5px; color:var(--sub); margin-bottom:14px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th,td{ border:1px solid var(--line); padding:8px 11px; text-align:left; vertical-align:top; }
+  th{ background:#faf6f2; color:var(--red); font-weight:700; font-size:12px; }
+  td code,.mono{ background:#f1eef0; padding:1px 6px; border-radius:4px; font-size:12px; }
+  .tag{ display:inline-block; font-size:11px; font-weight:700; padding:1px 8px; border-radius:5px; background:#f1eef0; color:var(--red); }
+
+  .feat{ display:flex; gap:11px; padding:9px 0; border-bottom:1px solid #f2f2f4; }
+  .feat:last-child{ border-bottom:none; }
+  .feat .n{ flex-shrink:0; width:26px; height:26px; border-radius:8px; background:var(--red); color:#fff; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; }
+  .feat .b{ font-size:13.5px; } .feat .b b{ color:var(--ink); } .feat .b small{ color:var(--sub); }
+
+  .oop{ display:flex; flex-wrap:wrap; gap:6px; }
+  .oop span{ font-size:11.5px; background:#f4eef0; color:#7a2634; border:1px solid #ecdfe2; border-radius:6px; padding:3px 9px; }
+
+  /* 테스트 */
+  .tgrp{ font-weight:800; color:var(--red); font-size:13px; margin:12px 0 3px; }
+  .tc{ display:flex; align-items:flex-start; gap:8px; font-size:13px; padding:4px 0; border-bottom:1px solid #f5f5f6; }
+  .tc .ic{ color:var(--green); font-weight:800; }
+  .tc .d{ flex:1; } .tc .r{ color:#999; font-size:11.5px; }
+  .passbar{ display:inline-flex; gap:8px; align-items:center; background:var(--green-bg); color:var(--green); font-weight:800; padding:5px 14px; border-radius:20px; font-size:13px; }
+
+  /* 앱 임베드 (오른쪽 고정) */
+  .sticky{ position:sticky; top:20px; }
+  .device{ background:#241418; border-radius:20px; padding:14px 12px 16px; box-shadow:0 12px 40px rgba(0,0,0,.25); }
+  .device .bartop{ display:flex; justify-content:space-between; align-items:center; color:#fff; font-size:11px; padding:2px 8px 10px; }
+  .device .dot{ width:9px; height:9px; border-radius:50%; background:var(--gold); display:inline-block; margin-right:4px; }
+  .frame{ width:100%; height:600px; border:none; border-radius:10px; background:#fff; }
+  .device .hint{ color:#d8b878; font-size:11px; text-align:center; margin-top:9px; }
+
+  .foot{ text-align:center; color:var(--sub); font-size:12px; margin-top:24px; }
+  a.inline{ color:var(--red2); font-weight:600; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 헤더 -->
+  <div class="hero">
+    <div class="k">PROJECT DOCUMENT</div>
+    <h1>🎬 영화 <span>키오스크</span> — 요구사항 · 구현 · 테스트</h1>
+    <p>한신대 객체지향 팀프로젝트로 만든 <b>Java 영화 키오스크</b>를 웹앱으로 이식하고,
+       요구사항을 기준으로 구현·검증한 과정을 한 페이지에 정리했습니다. 오른쪽에서 실제 앱을 바로 조작할 수 있어요.</p>
+    <div class="actions">
+      <a href="index.html" target="_blank"><button class="btn btn-gold">🎟️ 앱 새 창으로 열기</button></a>
+      <a href="tests.html" target="_blank"><button class="btn btn-line">✅ 테스트 페이지 열기</button></a>
+      <a href="README.md" target="_blank"><button class="btn btn-line">📄 README</button></a>
+    </div>
+  </div>
+
+  <div class="cols">
+    <!-- 왼쪽: 문서 -->
+    <div>
+      <!-- 요구사항 명세서 -->
+      <div class="card">
+        <h2>📋 요구사항 명세서</h2>
+        <div class="cap">키오스크가 지켜야 할 규칙. 원본 Java 로직에서 그대로 도출했습니다.</div>
+        <table>
+          <tr><th style="width:92px">ID</th><th>요구사항</th><th style="width:120px">원본 클래스</th></tr>
+          <tr><td><span class="tag">REQ-MOV-01</span></td><td>현재 상영 영화 <b>11편</b>을 연령등급·장르와 함께 표시하고 선택할 수 있다</td><td><code>Theater</code></td></tr>
+          <tr><td><span class="tag">REQ-TIME-01</span></td><td>상영 시간 <b>5회</b>(09:45~21:45, 3시간 간격)와 상영관을 선택할 수 있다</td><td><code>BookingMovie</code></td></tr>
+          <tr><td><span class="tag">REQ-PPL-01</span></td><td>어른(10,000원)·청소년(6,000원) 인원을 선택하면 <b>티켓 금액</b>이 계산된다</td><td><code>BuyingTicket</code></td></tr>
+          <tr><td><span class="tag">REQ-SEAT-01</span></td><td>10×10 좌석에서 <b>인원 수만큼만</b> 선택 가능하고, <b>예약된 좌석은 차단</b>된다</td><td><code>Screen·Seat</code></td></tr>
+          <tr><td><span class="tag">REQ-STORE-01</span></td><td>매점 콤보·팝콘·음료·스낵을 담고, 팝콘/음료는 <b>사이즈업(+1,000원)</b>·수량을 지정한다</td><td><code>Store·Combo</code></td></tr>
+          <tr><td><span class="tag">REQ-CPN-01</span></td><td>티켓쿠폰 <code>5678</code>(−4,000)·매점쿠폰 <code>1234</code>(−3,000)을 적용하고, <b>틀린 쿠폰은 거부</b>한다</td><td><code>Coupon·Pay</code></td></tr>
+          <tr><td><span class="tag">REQ-PAY-01</span></td><td>최종 결제금액을 계산(할인 하한 0원)하고 <b>예매번호</b>를 발급한다</td><td><code>Pay·Booking</code></td></tr>
+        </table>
+      </div>
+
+      <!-- 구현한 것들 -->
+      <div class="card">
+        <h2>🛠️ 내가 구현한 것들</h2>
+        <div class="cap">원본 Java(17개 클래스, 약 2,500줄) → 웹앱으로 이식하며 구현한 기능.</div>
+        <div class="feat"><span class="n">1</span><div class="b"><b>예매 전체 흐름</b> — 영화 → 시간 → 인원 → 좌석 → 매점 → 결제 → 예매완료 <small>(7단계 상태 관리)</small></div></div>
+        <div class="feat"><span class="n">2</span><div class="b"><b>좌석 선택 시스템</b> — 10×10 좌석맵, 예약석 차단, 인원 수 제한, A1~J10 라벨 변환</div></div>
+        <div class="feat"><span class="n">3</span><div class="b"><b>매점·장바구니</b> — 4개 카테고리, 사이즈업/수량 옵션, 담기·삭제, 합계 자동 계산</div></div>
+        <div class="feat"><span class="n">4</span><div class="b"><b>쿠폰·결제</b> — 티켓/매점 쿠폰 검증·할인, 최종 금액 산정, 예매번호 발급</div></div>
+        <div class="feat"><span class="n">5</span><div class="b"><b>객체지향 설계 이식</b> — 원본의 상속 구조를 로직으로 재현</div></div>
+        <div style="margin-top:10px" class="oop">
+          <span>Menu ◁ Combo</span><span>Menu ◁ Popcorn</span><span>Menu ◁ Drink</span>
+          <span>Theater</span><span>Screen</span><span>Seat</span><span>BuyingTicket</span><span>Coupon</span><span>Pay</span><span>Booking</span>
+        </div>
+      </div>
+
+      <!-- 테스트 케이스 -->
+      <div class="card">
+        <h2>✅ 테스트 케이스 <span class="passbar" style="margin-left:6px">✔ 21개 전부 통과</span></h2>
+        <div class="cap">요구사항이 실제로 지켜지는지 자동 검증 (QA 관점: 동등분할·경계값·부정테스트). <a class="inline" href="tests.html" target="_blank">→ 실행 화면 보기</a></div>
+
+        <div class="tgrp">티켓 금액 (REQ-PPL-01)</div>
+        <div class="tc"><span class="ic">✔</span><span class="d">어른 2명 = 20,000원</span><span class="r">EP</span></div>
+        <div class="tc"><span class="ic">✔</span><span class="d">청소년 3명 = 18,000원</span><span class="r">EP</span></div>
+        <div class="tc"><span class="ic">✔</span><span class="d">어른 2 + 청소년 2 = 32,000원 / 0명 = 0원</span><span class="r">경계값</span></div>
+
+        <div class="tgrp">매점 단가·장바구니 (REQ-STORE-01)</div>
+        <div class="tc"><span class="ic">✔</span><span class="d">팝콘 4,000 <b>사이즈업</b> ×2 = 10,000원</span><span class="r">옵션 반영</span></div>
+        <div class="tc"><span class="ic">✔</span><span class="d">음료 2,500 기본 ×3 = 7,500원 / 장바구니 합계 검증</span><span class="r">누적</span></div>
+
+        <div class="tgrp">쿠폰 (REQ-CPN-01)</div>
+        <div class="tc"><span class="ic">✔</span><span class="d">티켓쿠폰 5678 → 20,000이 16,000으로 (유효)</span><span class="r">Positive</span></div>
+        <div class="tc"><span class="ic">✔</span><span class="d">매점쿠폰 1234 → 10,000이 7,000으로</span><span class="r">Positive</span></div>
+        <div class="tc"><span class="ic">✔</span><span class="d"><b>틀린 쿠폰 0000/9999 거부</b>, 금액 그대로</span><span class="r">Negative</span></div>
+        <div class="tc"><span class="ic">✔</span><span class="d">할인이 금액보다 커도 <b>최저 0원</b></span><span class="r">경계값</span></div>
+
+        <div class="tgrp">좌석·데이터 (REQ-SEAT-01)</div>
+        <div class="tc"><span class="ic">✔</span><span class="d">좌석 라벨 (1,1)=A1 · (10,10)=J10 · (3,7)=C7</span><span class="r">변환</span></div>
+        <div class="tc"><span class="ic">✔</span><span class="d">영화 11편 · 콤보 4종 · 상영 5회 · 예매번호 4자리</span><span class="r">정합성</span></div>
+      </div>
+    </div>
+
+    <!-- 오른쪽: 실제 앱 임베드 -->
+    <div>
+      <div class="sticky">
+        <div class="device">
+          <div class="bartop"><span><span class="dot"></span>실제 앱 (라이브)</span><span>index.html</span></div>
+          <iframe class="frame" src="index.html" title="영화 키오스크 앱"></iframe>
+          <div class="hint">↑ 여기서 바로 예매해보세요 · 쿠폰 5678 / 1234</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    원본: MovieKiosk (Java Swing/Console) 한신대 객체지향 팀프로젝트 · 웹 이식 및 테스트 작성: 박민교<br>
+    이 문서는 요구사항 → 구현 → 테스트로 이어지는 QA 관점의 개발 과정을 보여줍니다.
+  </div>
+
+</div>
+</body>
+</html>
